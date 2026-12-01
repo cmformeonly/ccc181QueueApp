@@ -14,7 +14,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Customer, Service, Ticket, db
-from queries import waiting_list
+from queries import queue_position, waiting_list
 
 load_dotenv()
 
@@ -79,16 +79,6 @@ def inject_globals():
     }
 
 
-def people_ahead(t):
-    """Count tickets still waiting for the same service that joined before t."""
-    stmt = (db.select(func.count())
-            .select_from(Ticket)
-            .where(Ticket.service_id == t.service_id,
-                   Ticket.status == "waiting",
-                   Ticket.created_at < t.created_at))
-    return db.session.scalar(stmt)
-
-
 def waiting_counts():
     """How many loads are in line for each service (the star feature)."""
     stmt = (db.select(Ticket.service_id, func.count())
@@ -98,13 +88,13 @@ def waiting_counts():
     return {s.id: by_service.get(s.id, 0) for s in all_services()}
 
 
-def status_message(status, ahead):
+def status_message(status, position, in_line):
     if status == "waiting":
-        if ahead == 0:
+        if position is None:
+            return "Your load is in line."
+        if position == 1:
             return "You're next!"
-        if ahead == 1:      
-            return "1 load ahead of you"
-        return f"{ahead} loads ahead of you"
+        return f"You are number {position} of {in_line} in line"
     return {
         "washing": "Your laundry is being washed.",
         "called": "Your laundry is ready for pickup!",
@@ -229,21 +219,22 @@ def staff_action(ticket_id, action):
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-    message = status_message(t.status, people_ahead(t))
+    position, in_line = queue_position(t.id)
+    message = status_message(t.status, position, in_line)
     return render_template("ticket.html", ticket=t, service=t.service, message=message)
-
 
 
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-    ahead = people_ahead(t)
+    position, in_line = queue_position(t.id)
     return {
         "status": t.status,
         "label": STATUS_LABELS[t.status],
         "badge": STATUS_BADGES[t.status],
-        "message": status_message(t.status, ahead),
-        "ahead": ahead,
+        "message": status_message(t.status, position, in_line),
+        "position": position,
+        "in_line": in_line,
     }
 
 
