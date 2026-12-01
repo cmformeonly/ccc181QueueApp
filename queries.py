@@ -1,7 +1,7 @@
 """SQL queries for Wash'NLearn, written with text() and named parameters."""
-from sqlalchemy import text
+from sqlalchemy import func, text
 
-from models import db
+from models import Ticket, db
 
 WAITING_LIST = text("""
     SELECT t.id,
@@ -100,3 +100,19 @@ def services_today():
 
 def overdue_ready():
     return db.session.execute(OVERDUE_READY).mappings().all()
+
+
+def call_next(service_id):
+    """Start washing the oldest waiting load for a service.
+    Two staff can never get the same one."""
+    stmt = (db.select(Ticket)
+            .filter_by(service_id=service_id, status="waiting")
+            .order_by(Ticket.created_at, Ticket.id)
+            .limit(1)
+            .with_for_update(skip_locked=True))
+    t = db.session.scalars(stmt).first()
+    if t is None:
+        return None
+    t.status = "washing"
+    db.session.commit() 
+    return t

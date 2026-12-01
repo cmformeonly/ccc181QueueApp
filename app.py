@@ -14,7 +14,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Customer, Service, Ticket, db
-from queries import (daily_summary, overdue_ready, queue_position,
+from queries import (call_next, daily_summary, overdue_ready, queue_position,
                      services_today, waiting_list)
 
 load_dotenv()
@@ -189,18 +189,10 @@ ALLOWED_FROM = {
 @app.post("/staff/call-next")
 def staff_call_next():
     service_id = request.form.get("service_id", type=int)
-    stmt = (db.select(Ticket)
-            .where(Ticket.status == "waiting")
-            .order_by(Ticket.created_at, Ticket.id)
-            .limit(1))
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    t = db.session.scalar(stmt)
+    t = call_next(service_id) if service_id else None
     if t is None:
-        flash("No one is in line right now.", "warning")
+        flash("No one is in line for that service.", "warning")
     else:
-        t.status = "washing"
-        db.session.commit()
         flash(f"Ticket #{t.id} is now washing.", "info")
     return redirect(url_for("staff_dashboard", service_id=service_id))
 

@@ -23,10 +23,24 @@
   {% endfor %}
 </div>
 
+{% if selected %}
 <form method="post" action="{{ url_for('staff_call_next') }}" class="mb-3">
-  {% if selected %}<input type="hidden" name="service_id" value="{{ selected }}">{% endif %}
+  <input type="hidden" name="service_id" value="{{ selected }}">
   <button type="submit" class="btn btn-primary btn-lg">Start washing the next load</button>
 </form>
+{% else %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for s in services %}
+  <form method="post" action="{{ url_for('staff_call_next') }}">
+    <input type="hidden" name="service_id" value="{{ s.id }}">
+    <button type="submit" class="btn btn-primary btn-lg"
+            {% if counts[s.id] == 0 %}disabled{% endif %}>
+      Start washing next: {{ s.name }} ({{ counts[s.id] }} in line)
+    </button>
+  </form>
+  {% endfor %}
+</div>
+{% endif %}
 
 {% if queue %}
 <div class="table-responsive">
