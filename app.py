@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from models import Customer, Service, Ticket, db
 from queries import (call_next, daily_summary, overdue_ready, queue_position,
                      services_today, waiting_list)
+from api import api
 
 load_dotenv()
 
@@ -26,6 +27,8 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+
+app.register_blueprint(api)
 
 APP_NAME = "Wash'NLearn"
 

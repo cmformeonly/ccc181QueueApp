@@ -52,8 +52,4 @@ Seq Scan on tickets, Execution Time: 45.001 ms
 Bitmap Index Scan using ix_tickets_waiting, Execution Time: 12.366 ms
 
 ## Comparison
-Before, PostgreSQL read all ~200,000 rows and threw away the ones that were
-not waiting for this service. After, it jumped straight to the waiting rows
-of this service, already in created_at order, so it was about 32.6 (roughly 3.6x) ms faster.
-Indexes cost disk space and make every INSERT and UPDATE slightly slower,
-so I only added them for queries the app runs.
+Before, PostgreSQL did a Seq Scan: it read all ~200,000 rows and threw away 193,249 of them because they were not waiting for this service. After, it used a Bitmap Index Scan on ix_tickets_waiting to jump straight to the 6,755 waiting rows of this service, read only those rows from the table, and then sorted them. The execution time dropped from 45.001 ms to 12.366 ms, so it was about 32.6 ms faster (roughly 3.6 times). The plan still has a Sort step, because a bitmap scan does not return rows in index order. Indexes cost disk space and make every INSERT and UPDATE slightly slower, so I only added them for queries the app runs.
