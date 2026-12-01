@@ -8,7 +8,7 @@
 - **Student ID:** 2024-0525
 - **Section:** CS3A
 - **Date:** 12-02-2026
-- **Pull request:** [link to your pull request]
+- **Pull request:** https://github.com/cmformeonly/ccc181QueueApp/pull/6
 
 ## 2. Plan
 
