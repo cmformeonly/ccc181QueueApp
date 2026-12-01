@@ -2,7 +2,9 @@
 
 Wash'NLearn is a queue system for a neighborhood laundry shop. Customers get a ticket when they drop off their laundry and can check how many loads are ahead of them from their phone, while staff update each load as it is washed and picked up.
 
-Requirements: [docs/requirements.md](docs/requirements.md)
+*Requirements*: [docs/requirements.md](docs/requirements.md)
+
+*API documentation*: [docs/api.md](docs/api.md)
 
 ## How to run it
 
