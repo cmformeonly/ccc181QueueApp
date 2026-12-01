@@ -9,7 +9,7 @@
 | How many loads joined, were picked up, and left each day? | Staff | FR-06, FR-07 | Aggregate with FILTER, in a CTE |
 | Which services had tickets today, including services with none? | Staff | FR-10 | LEFT JOIN with GROUP BY |
 | Which loads have waited longer than average? | Staff | FR-03 | Scalar subquery |
-| Which loads have been ready for pickup for more than 3 days, per service? (Aling Nena's report) | Staff | FR-12 | JOIN with GROUP BY and HAVING |
+| Which loads have been ready for pickup for more than 3 days, per service? (Aling Nena's report) | Staff | FR-12 | JOIN with GROUP BY |
 
 ## 1b. My API endpoints
 

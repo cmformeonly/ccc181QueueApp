@@ -51,7 +51,10 @@
         <td data-label="Service">{{ t.service }}</td>
         <td data-label="Kilos">{{ t.kilos_estimate }}</td>    
         <td data-label="Joined">{{ t.created_at|local }}</td>
-        <td data-label="Status"><span class="badge {{ status_badges[t.status] }}">{{ status_labels[t.status] }}</span></td>
+        <td data-label="Status">
+          <span class="badge {{ status_badges[t.status] }}">{{ status_labels[t.status] }}</span>
+          {% if t.waiting_long %}<span class="badge text-bg-danger ms-1">Waiting long</span>{% endif %}
+        </td>
         <td class="action-cell">
           <div class="d-flex flex-column gap-2">
             {% if t.status == "waiting" %}

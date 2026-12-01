@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Reports · {{ app_name }}{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Reports</h1>
+
+<section aria-labelledby="overdue-heading" class="mb-5">
+  <h2 class="h5" id="overdue-heading">Ready for pickup for more than 3 days</h2>
+  {% if overdue %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <caption class="caption-top">Unclaimed loads per service</caption>
+      <thead>
+        <tr>
+          <th scope="col">Service</th>
+          <th scope="col">Loads</th>
+          <th scope="col">Oldest ready since</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in overdue %}
+        <tr>
+          <th scope="row">{{ r.name }}</th>
+          <td>{{ r.loads }}</td>
+          <td>{{ r.oldest_ready|local }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-body-secondary">No unclaimed loads. Nothing has been ready for more than 3 days.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="days-heading" class="mb-5">
+  <h2 class="h5" id="days-heading">Last 7 days</h2>
+  {% if days %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <caption class="caption-top">Loads that joined, were picked up, or left the queue, per day</caption>
+      <thead>
+        <tr>
+          <th scope="col">Day</th>
+          <th scope="col">Joined</th>
+          <th scope="col">Picked up</th>
+          <th scope="col">Left</th>
+          <th scope="col">Picked up %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in days %}
+        <tr>
+          <th scope="row">{{ d.day.strftime("%b %d") }}</th>
+          <td>{{ d.joined }}</td>
+          <td>{{ d.picked_up }}</td>
+          <td>{{ d.left_queue }}</td>
+          <td>{{ d.picked_up_pct }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-body-secondary">No tickets yet.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="today-heading">
+  <h2 class="h5" id="today-heading">Today by service</h2>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <caption class="caption-top">Tickets today and the average time from joining to ready</caption>
+      <thead>
+        <tr>
+          <th scope="col">Service</th>
+          <th scope="col">Tickets</th>
+          <th scope="col">Average time to ready</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in services %}
+        <tr>
+          <th scope="row">{{ s.name }}</th>
+          <td>{{ s.tickets }}</td>
+          <td>
+            {% if s.avg_wait %}{{ (s.avg_wait.total_seconds() // 60)|int }} min{% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
