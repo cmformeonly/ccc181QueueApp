@@ -5,10 +5,10 @@
 - **App name:** Wash'NLearn
 - **Setting:** A neighborhood laundry shop
 - **Name:** James Ralf P. Canonigo
-- **Student ID:** 22024-0525
+- **Student ID:** 2024-0525
 - **Section:** CS3A
 - **Date:** October 25, 2026
-- **Pull request:** [link to your pull request]
+- **Pull request:** https://github.com/cmformeonly/ccc181QueueApp/pull/2
 
 ## 2. Personas  
 

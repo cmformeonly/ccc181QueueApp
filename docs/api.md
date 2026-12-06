@@ -49,11 +49,13 @@ List the active services, sorted by name.
 **200 OK**
 
 ```json
-[
-  { "id": 3, "name": "Comforter / bulky items", "avg_minutes": 120 },
-  { "id": 2, "name": "Dry only", "avg_minutes": 45 },
-  { "id": 1, "name": "Wash and fold", "avg_minutes": 90 }
-]
+{
+  "items": [
+    { "id": 3, "name": "Comforter / bulky items", "avg_minutes": 120 },
+    { "id": 2, "name": "Dry only", "avg_minutes": 45 },
+    { "id": 1, "name": "Wash and fold", "avg_minutes": 90 }
+  ]
+}
 ```
 
 **405 Method Not Allowed** (for example `POST /api/v1/services`)
