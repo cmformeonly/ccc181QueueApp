@@ -1,5 +1,5 @@
 """SQL queries for Wash'NLearn, written with text() and named parameters."""
-from sqlalchemy import func, text
+from sqlalchemy import bindparam, func, text
 
 from models import Ticket, db
 
@@ -44,6 +44,28 @@ def queue_position(ticket_id):
     """Return (position, in_line) for a waiting ticket, or (None, None) if it is not waiting."""
     row = db.session.execute(POSITION, {"ticket_id": ticket_id}).first()
     return (row.position, row.in_line) if row else (None, None)
+
+
+POSITIONS = text("""
+    WITH line AS (
+        SELECT id,
+               ROW_NUMBER() OVER (PARTITION BY service_id ORDER BY created_at, id) AS position,
+               COUNT(*)     OVER (PARTITION BY service_id)                         AS in_line
+        FROM tickets
+        WHERE status = 'waiting'
+    )
+    SELECT id, position, in_line FROM line WHERE id IN :ids
+""").bindparams(bindparam("ids", expanding=True))
+
+
+def queue_positions(ticket_ids):
+    """{ticket_id: (position, in_line)} for many tickets in ONE query.
+    Tickets that are not waiting are missing from the dict."""
+    ids = list(ticket_ids)
+    if not ids:
+        return {}
+    rows = db.session.execute(POSITIONS, {"ids": ids}).all()
+    return {r.id: (r.position, r.in_line) for r in rows}
 
 
 DAILY_SUMMARY = text("""
