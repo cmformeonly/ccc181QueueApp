@@ -20,7 +20,8 @@
         <p class="text-body-secondary small mb-3" id="last-updated">Updates automatically.</p>
 
         {% if ticket.status == "waiting" %}
-          <form id="leave-form" method="post" action="{{ url_for('leave', ticket_id=ticket.id) }}">
+          <form id="leave-form" method="post" action="{{ url_for('leave', ticket_id=ticket.id) }}"
+                data-confirm="Leave the queue? You will lose your place in line.">
             <button type="submit" class="btn btn-outline-secondary">Leave the queue</button>
           </form>
         {% endif %}
@@ -39,6 +40,17 @@
   async function refreshStatus() {
     try {
       const res = await fetch(statusUrl);
+      if (res.status === 404) {
+        document.getElementById("status-message").textContent = "This ticket was removed by the shop.";
+        const gone = document.getElementById("status-badge");
+        gone.className = "badge fs-6 text-bg-secondary";
+        gone.textContent = "Removed";
+        document.getElementById("last-updated").textContent = "This ticket no longer exists.";
+        const lf = document.getElementById("leave-form");
+        if (lf) lf.hidden = true;
+        clearInterval(timer);
+        return;
+      }
       if (!res.ok) return;
       const data = await res.json();
 
