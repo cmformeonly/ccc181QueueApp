@@ -138,7 +138,7 @@ I also checked with `git grep` that no SQL is built with f-strings, and it print
 ![Dashboard after](screenshots/after-dashboard.png)
 ![Dashboard before](screenshots/after-sql.png)
 
-After `docker compose down` and `docker compose up -d`, every ticket, status and time was exactly as before. I also deleted the database with `docker compose down -v` and rebuilt it with `flask db upgrade` and `flask seed`. WRITE the result. NFR-01 (no ticket is lost when the server or the database restarts) passed. Details are in [persistence.md](persistence.md).
+After `docker compose down` and `docker compose up -d`, every ticket, status and time was exactly as before. I also deleted the database with `docker compose down -v` and rebuilt it with `flask db upgrade` and `flask seed`. NFR-01 (no ticket is lost when the server or the database restarts) passed. Details are in [persistence.md](persistence.md).
 
 ## 11. Reflection
 
@@ -152,4 +152,4 @@ The report my staff persona, Aling Nena, would want is how many loads were left 
 
 **AI Use Declaration**
 
-I used Claude (Anthropic) in preparing this work. WRITE what you actually used it for, for example: explaining concepts, brainstroming, and checking my documents and as well as grammar and language polishing.
+I used Claude (Anthropic) in preparing this work. Claude is used in explaining concepts, creating markdown files, brainstroming, and checking my documents and as well as grammar and language polishing.

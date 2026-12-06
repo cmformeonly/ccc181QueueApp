@@ -13,6 +13,7 @@ from flask_migrate import Migrate
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
+from validators import valid_email
 from models import Customer, Service, Ticket, db
 from queries import (call_next, daily_summary, overdue_ready, queue_position,
                      services_today, waiting_list)
@@ -138,7 +139,7 @@ def join():
     errors = {}
     if not name or len(name) > 80:
         errors["name"] = "Enter your name (up to 80 characters)."
-    if "@" not in email or len(email) > 120:
+    if not valid_email(email):
         errors["email"] = "Enter a valid email address."
     if service is None or not service.active:
         errors["service_id"] = "Choose a service."
@@ -147,7 +148,7 @@ def join():
 
     if errors:
         flash("Please fix the highlighted fields.", "danger")
-        return render_template("join.html", services=all_services(),
+        return render_template("join.html", services=active_services(),
                                form=form, errors=errors), 400
 
     customer = db.session.scalar(db.select(Customer).filter_by(email=email))
@@ -160,7 +161,7 @@ def join():
     except IntegrityError:
         db.session.rollback()
         flash("Something went wrong saving your ticket. Please try again.", "danger")
-        return render_template("join.html", services=all_services(),
+        return render_template("join.html", services=active_services(),
                                form=form, errors={}), 409
 
     flash(f"You joined the queue. Your ticket is #{ticket.id}.", "success")
@@ -181,9 +182,8 @@ def staff_reports():
                            services=services_today(), overdue=overdue_ready())
 
 
-STAFF_ACTIONS = {"wash": "washing", "ready": "called", "serve": "served"}
+STAFF_ACTIONS = {"ready": "called", "serve": "served"}
 ALLOWED_FROM = {
-    "washing": ("waiting",),
     "called": ("washing",),
     "served": ("called",),
 }
@@ -242,12 +242,18 @@ def ticket_status(ticket_id):
 
 @app.post("/queue/<int:ticket_id>/leave")
 def leave(ticket_id):
-    t = db.get_or_404(Ticket, ticket_id)
+    # Lock the row so "leave" and "start washing" can't both win.
+    t = db.session.scalar(db.select(Ticket).filter_by(id=ticket_id).with_for_update())
+    if t is None:
+        abort(404)
     if t.status == "waiting":
         t.status = "left"  # soft delete: the row stays for reports
         db.session.commit()
-    flash("You left the queue.", "info")
-    return redirect(url_for("index"))
+        flash("You left the queue.", "info")
+        return redirect(url_for("index"))
+    db.session.rollback()  # releases the lock
+    flash("Your laundry has already started, so it can't be cancelled now.", "warning")
+    return redirect(url_for("ticket", ticket_id=ticket_id))
 
 
 @app.post("/staff/tickets/<int:ticket_id>/delete")

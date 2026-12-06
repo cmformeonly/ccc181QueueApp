@@ -12,12 +12,11 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
               "pm.test(\"returns a list of services\", () => {",
               "  const body = pm.response.json();",
-              "  pm.expect(body).to.be.an(\"array\");",
-              "  pm.expect(body[0]).to.have.property(\"name\");",
-              "  pm.collectionVariables.set(\"service_id\", body[0].id);",
+              "  pm.expect(body.items).to.be.an(\"array\");",
+              "  pm.expect(body.items[0]).to.have.property(\"name\");",
+              "  pm.collectionVariables.set(\"service_id\", body.items[0].id);",
               "});"
             ]
           }

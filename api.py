@@ -8,7 +8,9 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
 from models import Customer, Service, Ticket, db
-from queries import call_next, queue_position
+from queries import call_next, queue_position, queue_positions
+from validators import valid_email
+from sqlalchemy.orm import joinedload
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -47,8 +49,8 @@ def service_json(s):
     return {"id": s.id, "name": s.name, "avg_minutes": s.avg_minutes}
 
 
-def ticket_json(t):
-    position, in_line = queue_position(t.id)
+def ticket_json(t, pos=None):
+    position, in_line = pos if pos is not None else queue_position(t.id)
     return {
         "id": t.id,
         "status": t.status,
@@ -63,13 +65,19 @@ def ticket_json(t):
     }
 
 
+def tickets_json(tickets):
+    """Serialize a list with ONE position query instead of one per ticket."""
+    positions = queue_positions([t.id for t in tickets])
+    return [ticket_json(t, positions.get(t.id, (None, None))) for t in tickets]
+
+
 STATUSES = {"waiting", "washing", "called", "served", "left"}
 
 
 @api.get("/services")
 def list_services():
     stmt = db.select(Service).filter_by(active=True).order_by(Service.name)
-    return [service_json(s) for s in db.session.scalars(stmt)]
+    return {"items": [service_json(s) for s in db.session.scalars(stmt)]}
 
 
 @api.get("/tickets")
@@ -85,8 +93,9 @@ def list_tickets():
         base = base.filter_by(service_id=service_id)
     total = db.session.scalar(db.select(func.count()).select_from(base.subquery()))
     items = db.session.scalars(
-        base.order_by(Ticket.created_at, Ticket.id).limit(limit).offset(offset)).all()
-    return {"items": [ticket_json(t) for t in items],
+        base.options(joinedload(Ticket.service))
+            .order_by(Ticket.created_at, Ticket.id).limit(limit).offset(offset)).all()
+    return {"items": tickets_json(items),
             "total": total, "limit": limit, "offset": offset}
 
 
@@ -101,7 +110,7 @@ def validate_ticket(data):
     if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
         errors["name"] = "Required, up to 80 characters."
     email = data.get("email")
-    if not isinstance(email, str) or "@" not in email or len(email.strip()) > 120:
+    if not isinstance(email, str) or not valid_email(email.strip()):
         errors["email"] = "Enter a valid email address."
     kilos = data.get("kilos")
     if not isinstance(kilos, int) or isinstance(kilos, bool) or not 1 <= kilos <= 15:
@@ -195,8 +204,9 @@ def list_overdue():
     base = db.select(Ticket).filter_by(status="called").where(Ticket.called_at < cutoff)
     total = db.session.scalar(db.select(func.count()).select_from(base.subquery()))
     items = db.session.scalars(
-        base.order_by(Ticket.called_at, Ticket.id).limit(limit)).all()
-    return {"items": [ticket_json(t) for t in items],
+        base.options(joinedload(Ticket.service))
+            .order_by(Ticket.called_at, Ticket.id).limit(limit)).all()
+    return {"items": tickets_json(items),
             "total": total, "days": days, "limit": limit}
 
 

@@ -24,7 +24,7 @@ washnlearn=*# SELECT id FROM tickets WHERE service_id = 1 AND status = 'waiting'
 ```
 
 **With FOR UPDATE SKIP LOCKED:** Terminal 2 did not wait. It skipped ticket #3
-and returned ticket #4. (screenshot / copied output)
+and returned ticket #4.
 
 *Terminal 1*
 ```
@@ -60,7 +60,7 @@ waiting, call-next changes it to washing, then `leave` writes `left`. The
 load is now marked as left while it is in the machine.
 
 **What protects it:** call-next uses a row lock (FOR UPDATE SKIP LOCKED).
-`leave` needs an atomic update (see below).
+leave locks the row with FOR UPDATE before it checks the status, the same way the API's PATCH does.
 
 **Second race:** two new customers join with the same new email at once. Both
 see no customer and both try to insert. The UNIQUE constraint on

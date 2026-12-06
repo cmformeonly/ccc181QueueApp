@@ -118,7 +118,7 @@ If two staff press Start washing at the same moment, both requests can read the 
 `call_next` prevents this by selecting the ticket with `FOR UPDATE SKIP LOCKED`. In the two-terminal test, plain `FOR UPDATE` made the second terminal wait for the first to commit. With `SKIP LOCKED`, the second terminal skipped the locked ticket #3 and returned ticket #4, so each staff member gets a different load. The API's call-next endpoint uses the same function, so it is just as safe.
 
 **Races in my own setting.**
-- A customer taps Leave the queue at the same moment staff start washing the same load. In the API, `PATCH` locks the ticket row with `FOR UPDATE` before it checks the status, so only one of the two can succeed. The web `leave` route does not lock the row yet.
+- A customer taps Leave the queue at the same moment staff start washing the same load. In the API, `PATCH` locks the ticket row with `FOR UPDATE` before it checks the status, so only one of the two can succeed. The web leave route also locks the ticket row with FOR UPDATE before checking the status, so a load that already started washing cannot be marked as left.
 - Two new customers join with the same new email at once. The UNIQUE constraint on `customers.email` rejects the second insert, and `join` catches the `IntegrityError`.
 
 The full test output is in [concurrency.md](concurrency.md).
@@ -162,7 +162,7 @@ An error response (`PATCH` a waiting ticket to `served`, 409 Conflict):
 
 ## 8. Tests
 
-The Postman collection has [20] requests, and every test passes.
+The Postman collection has 20 requests, and every test passes.
 
 ![Postman run](screenshots/postman-runner.png)
 
